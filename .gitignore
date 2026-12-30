@@ -1,0 +1,4 @@
+# Local Python install and caches - not part of the game
+/Python/
+__pycache__/
+*.pyc

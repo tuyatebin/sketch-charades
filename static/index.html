@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#27306b">
+<title>Sketch Charades</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="banner" class="banner" hidden>Connection lost. Reconnecting…</div>
+<div id="toast" class="toast" hidden></div>
+
+<!-- ───────────── Home ───────────── -->
+<main id="home" class="screen home">
+  <h1 class="logo">Sketch<span>Charades</span></h1>
+  <p class="tagline">Draw it. Guess it. Laugh about it.</p>
+
+  <section class="card homeCard">
+    <div id="profileHomeSlot">
+      <div id="profile" class="profile">
+        <div class="avatarEdit">
+          <div id="avatarPreview" class="avatar"></div>
+          <button type="button" id="randomAvatar" class="btn small">Randomize</button>
+        </div>
+        <div id="avatarRows" class="avatarRows"></div>
+        <label class="field">Your name
+          <input id="nameInput" type="text" maxlength="16" placeholder="Enter a name" autocomplete="off">
+        </label>
+      </div>
+    </div>
+
+    <div class="homeActions">
+      <button type="button" id="joinLinkBtn" class="btn primary big" hidden></button>
+      <button type="button" id="createBtn" class="btn primary big">Create a room</button>
+      <div class="divider"><span>or join with a code</span></div>
+      <form id="joinForm" class="joinForm">
+        <input id="codeInput" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="submit" class="btn">Join</button>
+      </form>
+      <p id="homeError" class="error" hidden></p>
+    </div>
+  </section>
+</main>
+
+<!-- ───────────── Lobby ───────────── -->
+<main id="lobby" class="screen lobby" hidden>
+  <header class="topbar">
+    <h1 class="logo small">Sketch<span>Charades</span></h1>
+    <button type="button" class="btn ghost small leaveBtn">Leave</button>
+  </header>
+
+  <div class="lobbyGrid">
+    <section class="card">
+      <h2>Room <span id="roomCode" class="roomCode"></span></h2>
+      <p class="muted">Invite friends with this link, or have them enter the room code.</p>
+      <div class="invite">
+        <input id="inviteLink" type="text" readonly>
+        <button type="button" id="copyBtn" class="btn">Copy</button>
+      </div>
+
+      <div class="roomScene">
+        <div class="roomWall">
+          <div class="roomWindow"></div>
+          <div class="roomBoard">
+            <div id="playerCount" class="boardCount"></div>
+            <div id="boardNote" class="boardNote"></div>
+          </div>
+          <div class="roomWindow"></div>
+        </div>
+        <ul id="lobbyPlayers" class="roomFloor"></ul>
+      </div>
+      <button type="button" id="editProfileBtn" class="btn small">Edit my avatar &amp; name</button>
+    </section>
+
+    <section class="card">
+      <h2>Game settings</h2>
+      <div id="settings" class="settings">
+        <label class="field">Time to draw &amp; guess
+          <select data-k="drawTime" data-num>
+            <option value="30">30 seconds</option>
+            <option value="45">45 seconds</option>
+            <option value="60">60 seconds</option>
+            <option value="80">80 seconds</option>
+            <option value="100">100 seconds</option>
+            <option value="120">2 minutes</option>
+            <option value="150">2.5 minutes</option>
+            <option value="180">3 minutes</option>
+            <option value="240">4 minutes</option>
+          </select>
+        </label>
+        <label class="field">Rounds
+          <select data-k="rounds" data-num>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+          </select>
+        </label>
+        <label class="field">Word difficulty
+          <select data-k="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+            <option value="mixed">Mixed</option>
+          </select>
+        </label>
+        <label class="field">Word theme
+          <select data-k="category">
+            <option value="general">Everyday words</option>
+            <option value="engineering">Semiconductor, electronics &amp; engineering</option>
+            <option value="both">Both</option>
+          </select>
+        </label>
+        <label class="field">Letter hints during a turn
+          <select data-k="hints" data-num>
+            <option value="0">None</option>
+            <option value="1">1 letter</option>
+            <option value="2">2 letters</option>
+            <option value="3">3 letters</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" id="startBtn" class="btn primary big">Start game</button>
+      <p id="lobbyMsg" class="muted center"></p>
+    </section>
+  </div>
+</main>
+
+<dialog id="profileDialog" class="card">
+  <h2>Your avatar &amp; name</h2>
+  <div id="profileDialogSlot"></div>
+  <button type="button" id="profileDone" class="btn primary big">Done</button>
+</dialog>
+
+<!-- ───────────── Game ───────────── -->
+<main id="game" class="screen game" hidden>
+  <header class="gameHead">
+    <div class="headLeft">
+      <div id="timer" class="timer">0</div>
+      <div id="roundLabel" class="roundLabel"></div>
+    </div>
+    <div class="wordBox">
+      <div id="wordLabel" class="wordLabel"></div>
+      <div id="word" class="word"></div>
+    </div>
+    <button type="button" class="btn ghost small leaveBtn">Leave</button>
+    <div class="timebar"><div id="timebarFill"></div></div>
+  </header>
+
+  <div class="gameBody">
+    <ul id="gamePlayers" class="gamePlayers"></ul>
+
+    <div class="stage">
+      <div class="canvasWrap">
+        <canvas id="canvas" width="800" height="600"></canvas>
+        <div id="overlay" class="overlay" hidden></div>
+      </div>
+      <div id="tools" class="tools" hidden>
+        <div id="colors" class="colors"></div>
+        <div class="toolRow">
+          <div id="sizes" class="sizes"></div>
+          <div class="toolBtns">
+            <button type="button" class="tool" data-tool="pen" title="Pen">
+              <svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg>
+            </button>
+            <button type="button" class="tool" data-tool="eraser" title="Eraser">
+              <svg viewBox="0 0 24 24"><path d="M9 19l-5-5L14 4l6 6-9 9z M9 9l6 6 M9 19h11"/></svg>
+            </button>
+            <button type="button" class="tool" data-tool="fill" title="Fill">
+              <svg viewBox="0 0 24 24"><path d="M5 13l7-8 7 7-7 8z M12 5l-2-2 M5 13h13"/><path d="M20.5 16c-1 1.6-1.5 2.4-1.5 3.2a1.5 1.5 0 003 0c0-.8-.5-1.6-1.5-3.2z"/></svg>
+            </button>
+            <button type="button" class="tool" id="undoBtn" title="Undo">
+              <svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5 M3 10h11a6 6 0 010 12h-3"/></svg>
+            </button>
+            <button type="button" class="tool" id="clearBtn" title="Clear the canvas">
+              <svg viewBox="0 0 24 24"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="chat">
+      <div id="chatLog" class="chatLog"></div>
+      <form id="chatForm" class="chatForm">
+        <input id="chatInput" type="text" maxlength="80" autocomplete="off" enterkeyhint="send">
+        <button type="submit" class="btn primary">Send</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
