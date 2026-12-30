@@ -15,7 +15,6 @@ import os
 import random
 import re
 import secrets
-import socket
 import traceback
 from http import HTTPStatus
 from pathlib import Path
@@ -36,6 +35,7 @@ PICK_TIME = 15          # seconds the drawer has to choose a word
 REVEAL_TIME = 6         # seconds the word/score reveal stays on screen
 REMOVE_GRACE = 25       # seconds a disconnected player keeps their seat
 TURN_GRACE = 8          # seconds a disconnected drawer keeps their turn
+HIT_COOLDOWN = 0.6      # seconds between two uses of a player's weapon
 MAX_TURN_POINTS = 400_000
 CANVAS_W, CANVAS_H = 800, 600
 
@@ -54,7 +54,6 @@ ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # no I or O, easier to read aloud
 
 ROOMS = {}
 BACKGROUND = set()  # keeps references to fire-and-forget tasks
-LAN_URL = None
 
 
 def spawn(coro):
@@ -78,7 +77,7 @@ def clean_name(value):
 def clean_avatar(value):
     avatar = {}
     src = value if isinstance(value, dict) else {}
-    for part in ("color", "eyes", "mouth", "acc"):
+    for part in ("color", "eyes", "mouth", "acc", "char", "weapon"):
         v = src.get(part)
         avatar[part] = v % 32 if type(v) is int else 0
     return avatar
@@ -131,6 +130,7 @@ class Player:
         self.ws = None
         self.online = False
         self.offline_since = 0.0
+        self.last_hit = 0.0
         self.score = 0
         self.guessed = False
         self.gain = 0
@@ -308,6 +308,8 @@ class Room:
             p.name = clean_name(msg.get("name"))
             p.avatar = clean_avatar(msg.get("avatar"))
             self.sync()
+        elif t == "hit":
+            self.on_hit(p, msg.get("to"))
         elif t == "settings":
             if is_host and self.phase == "lobby":
                 self.settings = clean_settings(self.settings, msg.get("settings"))
@@ -357,6 +359,16 @@ class Room:
         self.send_all(msg)
         if is_close(guess, word):
             self.send(p, {"t": "chat", "kind": "close", "text": f"'{text}' is close!"})
+
+    def on_hit(self, p, target_id):
+        """A player uses their weapon on someone. Purely for show: everyone sees it."""
+        target = self.players.get(target_id) if isinstance(target_id, str) else None
+        if target is None or target is p or not target.online or not p.avatar["weapon"]:
+            return
+        if now() - p.last_hit < HIT_COOLDOWN:
+            return
+        p.last_hit = now()
+        self.send_all({"t": "hit", "from": p.id, "to": target.id, "w": p.avatar["weapon"]})
 
     def on_draw(self, p, msg):
         sid, color, width, pts = msg.get("id"), msg.get("c"), msg.get("w"), msg.get("p")
@@ -441,9 +453,12 @@ class Room:
             self.used_words.clear()
             for p in self.players.values():
                 p.score = 0
+            order = list(self.players)
+            random.shuffle(order)  # a random player draws first; the order repeats each round
             for rnd in range(1, self.settings["rounds"] + 1):
                 self.round = rnd
-                self.queue = list(self.players)
+                order += [pid for pid in self.players if pid not in order]  # joined mid-game
+                self.queue = [pid for pid in order if pid in self.players]
                 while self.queue and self.present_count() >= 2:
                     drawer = self.players.get(self.queue.pop(0))
                     if drawer is not None and drawer.online:
@@ -578,8 +593,7 @@ def join(ws, msg):
         player = Player(clean_name(msg.get("name")), clean_avatar(msg.get("avatar")))
         room.add(player, ws)
 
-    room.send(player, {"t": "joined", "you": player.id, "token": player.token,
-                       "room": room.code, "lan": LAN_URL})
+    room.send(player, {"t": "joined", "you": player.id, "token": player.token, "room": room.code})
     if is_new:
         room.system(f"{player.name} joined")
     room.sync()
@@ -642,33 +656,14 @@ def process_request(connection, request):
     return Response(200, "OK", headers, body)
 
 
-def lan_address():
-    """Best guess at this machine's address on the local network."""
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))  # no packet is actually sent
-            return s.getsockname()[0]
-    except OSError:
-        return None
-
-
 async def main():
-    global LAN_URL
     # Browsers open spare connections that never send a request; don't log those.
     logging.getLogger("websockets.server").setLevel(logging.CRITICAL)
     mimetypes.add_type("text/javascript", ".js")
 
-    ip = lan_address()
-    if ip and not ip.startswith("127."):
-        LAN_URL = f"http://{ip}:{PORT}"
-
     async with serve(handler, None, PORT, process_request=process_request,
                      max_size=1 << 16, ping_interval=20, ping_timeout=20) as server:
-        print("Sketch Charades is running.")
-        print(f"  On this computer:      http://localhost:{PORT}")
-        if LAN_URL:
-            print(f"  Phones / other PCs:    {LAN_URL}   (same Wi-Fi / network)")
-        print("Press Ctrl+C to stop.")
+        print(f"Sketch Charades is running on port {PORT}. Press Ctrl+C to stop.")
         await server.serve_forever()
 
 

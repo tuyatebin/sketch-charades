@@ -104,6 +104,18 @@ button, input, select { font: inherit; color: inherit; }
 .avatar { width: 44px; height: 44px; flex: none; }
 .avatar svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .avatar.large { width: 96px; height: 96px; margin: 0 auto; }
+.avatar svg { transform-origin: 50% 60%; }
+.avatar .wpn { transform-box: fill-box; transform-origin: 20% 80%; }
+
+/* Weapon effects fly over the page; app.js positions and animates them. */
+.shot, .bit, .splat { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.shot { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+.shot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bit { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.splat {
+  width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 2.5px solid var(--ink);
+  border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
+}
 
 .banner {
   position: fixed; top: 0; left: 0; right: 0; z-index: 30;
@@ -134,6 +146,9 @@ button, input, select { font: inherit; color: inherit; }
   font-size: 1.4rem; font-weight: 900; line-height: 1; color: var(--ink);
 }
 .arrow:active { background: #d7dcf0; }
+.arrow:disabled { cursor: default; }
+.avatarRow[data-part="char"], .avatarRow[data-part="weapon"] { color: var(--ink); }
+.avatarRow.off { opacity: .35; }
 
 .homeActions { display: grid; gap: 12px; }
 .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; font-weight: 700; }
@@ -190,7 +205,9 @@ button, input, select { font: inherit; color: inherit; }
   line-height: 1.15; overflow-wrap: anywhere; box-shadow: 0 2px 0 rgba(0, 0, 0, .15);
 }
 .seat .role { font-size: .68rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #8a6335; }
+.seat { cursor: crosshair; }   /* other players are targets for your weapon */
 .seat.me { cursor: pointer; }
+.seat.empty, .seat.offline { cursor: default; }
 .seat.me .tag { background: var(--blue); color: #fff; }
 .seat.host .role { background: var(--accent); color: var(--accent-ink); padding: 0 7px; border-radius: 7px; }
 .seat.offline { opacity: .45; }
@@ -265,7 +282,8 @@ dialog.card .btn.big { margin-top: 18px; }
 }
 
 .gamePlayers { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; }
-.gamePlayers .player { background: #fff; flex: none; }
+.gamePlayers .player { background: #fff; flex: none; cursor: crosshair; }
+.gamePlayers .player.me, .gamePlayers .player.offline { cursor: default; }
 .gamePlayers .player.guessed { background: #c9f5dc; }
 .gamePlayers .player.drawer { border-color: var(--accent); }
 .rank { font-weight: 900; color: var(--muted); font-size: .85rem; width: 22px; flex: none; }
